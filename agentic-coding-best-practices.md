@@ -21,15 +21,14 @@
 11. [Full-Stack Domain Patterns](#11-full-stack-domain-patterns)
 12. [Measurable Impact: What the Data Says](#12-measurable-impact-what-the-data-says)
 13. [Bootstrapping a New Project](#13-bootstrapping-a-new-project)
-14. [Case Studies from Production](#14-case-studies-from-production)
-15. [Anti-Patterns and Failure Modes](#15-anti-patterns-and-failure-modes)
-16. [Sources and References](#16-sources-and-references)
+14. [Anti-Patterns and Failure Modes](#14-anti-patterns-and-failure-modes)
+15. [Sources and References](#15-sources-and-references)
 
 ---
 
 ## 1. Executive Summary
 
-This document defines a recommended pattern for organizing Claude Code skills, hooks, subagents, and MCP servers in full-stack software projects. It draws on three sources of evidence: Anthropic's official documentation on skill authoring, hooks, and subagents; academic research on balancing deterministic validation with non-deterministic AI agent workflows; and production experience from two real-world projects (Litmus and Synapse) that have implemented these patterns at scale.
+This document defines a recommended pattern for organizing Claude Code skills, hooks, subagents, and MCP servers in full-stack software projects. It draws on three sources of evidence: Anthropic's official documentation on skill authoring, hooks, and subagents; academic research on balancing deterministic validation with non-deterministic AI agent workflows; and production experience from real-world projects that have implemented these patterns at scale.
 
 The central argument is that agentic coding works best when organized along a spectrum from hard deterministic enforcement to flexible probabilistic guidance. The research is clear: AI-generated code produces 1.7x more defects than human-written code (CodeRabbit 2025), but teams that bolt AI assistance into proper deterministic quality gates see up to 3x productivity gains (CodeScene 2025). The difference is architecture, not tooling.
 
@@ -116,7 +115,7 @@ The recommended pattern is to check `.claude/settings.json`, skills, agents, and
 
 ## 4. Reference Architecture
 
-The following directory structure represents the recommended layout for a full-stack project. It is derived from patterns observed in production (Litmus and Synapse projects) and validated against Anthropic's official documentation.
+The following directory structure represents the recommended layout for a full-stack project. It is derived from patterns observed in production and validated against Anthropic's official documentation.
 
 ### Recommended Directory Structure
 
@@ -209,9 +208,9 @@ Claude automatically loads both the root and local CLAUDE.md files when working 
 
 Example: A `frontend/CLAUDE.md` might contain component naming conventions, state management patterns, and the command to start Storybook. A `backend/CLAUDE.md` might contain API versioning rules and database connection patterns.
 
-### Production Example: Synapse CLAUDE.md
+### Effective Root CLAUDE.md Patterns
 
-The Synapse project's root CLAUDE.md demonstrates effective patterns: it documents the project architecture and CRD API groups, lists hard rules (no new services in the data path, every task must have a GitHub issue), provides a module routing map directing Claude to domain-specific AGENTS.md files, and includes a complete quick-reference command table. Critically, it also enforces that frontend changes must use the `/frontend-design` skill and pass `/design-review` after modification.
+An effective root CLAUDE.md documents the project architecture and key API surfaces, lists hard rules (e.g., no new services in the data path, every task must have a tracked issue), provides a module routing map directing Claude to domain-specific AGENTS.md files, and includes a complete quick-reference command table. Critically, it can also enforce that frontend changes must use a `/frontend-design` skill and pass `/design-review` after modification.
 
 ---
 
@@ -256,9 +255,9 @@ Skill descriptions are critical for discovery. Claude decides whether to invoke 
 | Process | prd | Product requirements document creation | Feature planning, specifications |
 | Infra | infrastructure | IaC patterns, deployment config | Terraform, Helm, CI/CD changes |
 
-### Production Pattern: Brand Guidelines as Living Design System
+### Pattern: Brand Guidelines as Living Design System
 
-Both the Litmus and Synapse projects demonstrate an effective pattern: encoding the complete brand identity as a Claude Code skill. The Litmus "Reagent" brand guidelines skill includes color palettes with hex codes, typography scales, spacing tokens, component patterns, animation inventory, dark mode rules, copywriting tone, and data visualization principles. The Synapse "Action Potential" brand guidelines skill follows the same structure with its own identity.
+An effective pattern is to encode the complete brand identity as a Claude Code skill. A `brand-guidelines` skill should include color palettes with hex codes, typography scales, spacing tokens, component patterns, animation inventory, dark mode rules, copywriting tone, and data visualization principles.
 
 The key insight is that these are not just static reference documents. They integrate with other skills (wireframe generation uses brand tokens, design review checks against brand rules) and with hooks (PostToolUse triggers design review when components change). This creates a closed loop where the design system is both the source of truth and the enforcement mechanism.
 
@@ -316,11 +315,11 @@ Hooks use a three-layer configuration: the event name specifies when, the matche
 }
 ```
 
-### Production Pattern: Frontend Compliance Hook
+### Pattern: Frontend Compliance Hook
 
-The Synapse project implements a PostToolUse hook that detects when Write or Edit tools modify files in `frontend/src/components` or `frontend/src/pages`. When triggered, it injects a reminder to run the `/design-review` skill and verify Storybook stories exist. This creates a lightweight but consistent enforcement loop: every frontend modification automatically triggers a compliance check without blocking development flow.
+A proven pattern is a PostToolUse hook that detects when Write or Edit tools modify files in `frontend/src/components` or `frontend/src/pages`. When triggered, it injects a reminder to run the `/design-review` skill and verify Storybook stories exist. This creates a lightweight but consistent enforcement loop: every frontend modification automatically triggers a compliance check without blocking development flow.
 
-This pattern exemplifies the recommended maturity progression: Synapse started with conversational reminders ("remember to check the design system"), graduated to CLAUDE.md instructions, and ultimately automated the process with a hook. The hook does not block (it uses PostToolUse, not PreToolUse), but it ensures the review is never forgotten.
+This pattern exemplifies the recommended maturity progression: start with conversational reminders ("remember to check the design system"), graduate to CLAUDE.md instructions, and ultimately automate the process with a hook. The hook does not block (it uses PostToolUse, not PreToolUse), but it ensures the review is never forgotten.
 
 ### Recommended Hooks for Full-Stack Projects
 
@@ -397,9 +396,9 @@ MCP servers are defined in `.mcp.json` at the project root. Each server specifie
 ```json
 {
   "mcpServers": {
-    "antd": {
-      "command": "antd",
-      "args": ["mcp"]
+    "component-docs": {
+      "command": "component-docs-mcp",
+      "args": ["serve"]
     },
     "mycelium": {
       "command": "./mctl",
@@ -411,14 +410,14 @@ MCP servers are defined in `.mcp.json` at the project root. Each server specifie
 
 ### Production MCP Patterns
 
-The Litmus project uses the `antd` MCP server for live Ant Design documentation lookup, providing tools like `antd_list`, `antd_info`, `antd_doc`, `antd_demo`, and `antd_token` for real-time component and design token queries. The Synapse project uses the Mycelium MCP server for semantic search over indexed documentation and code, with tools for full-text search, code-specific search, and source listing.
+Design-system-heavy projects benefit from a component library MCP server for live documentation lookup, exposing tools for listing components, fetching API docs, retrieving demos, and reading design tokens in real time. Large codebases benefit from a semantic search MCP server like Mycelium for full-text search, code-specific search, and source indexing across documentation and code.
 
 ### Recommended MCP Categories
 
 | Category | MCP Server | Tools Provided |
 |----------|------------|----------------|
 | Design System | Component library MCP (e.g., antd) | Component docs, design tokens, demos, changelogs |
-| Code Search | Semantic search MCP (e.g., mycelium) | Full-text search, code search, source indexing |
+| Code Search | Semantic search MCP (e.g., Mycelium) | Full-text search, code search, source indexing |
 | Database | Database MCP | Schema inspection, query execution, migration status |
 | CI/CD | GitHub Actions / CI MCP | Build status, test results, deployment logs |
 | Monitoring | Observability MCP | Error rates, latency metrics, log queries |
@@ -448,7 +447,7 @@ A full-stack project requires documentation at five distinct levels, each servin
 
 ### Co-Located Documentation: The AGENTS.md Pattern
 
-The most effective documentation pattern observed in production is co-located module documentation with a routing table in the root CLAUDE.md. This pattern, pioneered in the Synapse project, places an AGENTS.md file at each major module boundary with a consistent internal structure: scope definition, file index table, key types table, data flow diagram, change patterns, entry points, and test locations.
+The most effective documentation pattern observed in production is co-located module documentation with a routing table in the root CLAUDE.md. This pattern places an AGENTS.md file at each major module boundary with a consistent internal structure: scope definition, file index table, key types table, data flow diagram, change patterns, entry points, and test locations.
 
 The root CLAUDE.md then contains a module routing map that directs Claude (or a human developer) to the correct AGENTS.md based on their task. This means Claude only reads the documentation for the module it is currently working on, preserving context budget for the actual implementation work.
 
@@ -509,7 +508,7 @@ Frontend components require a specialized documentation approach. Storybook serv
 5. Storybook auto-generates documentation from JSDoc, prop types, and story definitions.
 6. `make check-design` verifies no hardcoded hex colors leaked into the component.
 
-The Synapse project's Storybook configuration includes five addons that form a comprehensive validation suite: `@storybook/addon-docs` for auto-generated documentation, `@storybook/addon-a11y` for accessibility testing, `@storybook/addon-vitest` for unit test integration, `@chromatic-com/storybook` for visual regression testing, and `@storybook/addon-mcp` for AI-assisted component documentation.
+A recommended Storybook configuration includes five addons that form a comprehensive validation suite: `@storybook/addon-docs` for auto-generated documentation, `@storybook/addon-a11y` for accessibility testing, `@storybook/addon-vitest` for unit test integration, `@chromatic-com/storybook` for visual regression testing, and `@storybook/addon-mcp` for AI-assisted component documentation.
 
 ### Documentation Site Updates
 
@@ -522,7 +521,7 @@ User-facing documentation (docs sites, API references, operation guides) require
 - New or modified operational procedures (monitoring, troubleshooting)
 - API changes (new endpoints, changed parameters, deprecations)
 
-The CLAUDE.md should include a documentation update reminder in its development workflow checklist. The Synapse project's six-step development checklist explicitly includes "Update relevant AGENTS.md if files were added/renamed or architecture changed" and "Update docs site pages (docs/docs/) if user-visible behavior changed" as mandatory steps.
+The CLAUDE.md should include a documentation update reminder in its development workflow checklist. A robust development checklist explicitly includes "Update relevant AGENTS.md if files were added/renamed or architecture changed" and "Update docs site pages if user-visible behavior changed" as mandatory steps.
 
 ### Recommended Documentation Skill
 
@@ -562,7 +561,7 @@ Each domain in a full-stack application has different characteristics that influ
 
 ### Frontend and UI/UX
 
-Frontend development benefits most from the skill-hook combination pattern observed in both Litmus and Synapse. The key insight is that design system compliance cannot be enforced through advisory instructions alone because visual consistency requires checking dozens of tokens (colors, spacing, typography, component usage) that are easy to miss.
+Frontend development benefits most from the skill-hook combination pattern. The key insight is that design system compliance cannot be enforced through advisory instructions alone because visual consistency requires checking dozens of tokens (colors, spacing, typography, component usage) that are easy to miss.
 
 **Recommended configuration:**
 
@@ -653,7 +652,7 @@ This section provides a step-by-step guide for bootstrapping a new full-stack pr
 
 ### Phase 2: Design System (Week 1)
 
-1. **Create the `brand-guidelines` skill.** Document your color palette, typography, spacing tokens, and component patterns. Use the Litmus and Synapse patterns as templates.
+1. **Create the `brand-guidelines` skill.** Document your color palette, typography, spacing tokens, and component patterns.
 2. **Create the `design-review` skill.** Build a compliance checklist covering colors (no hardcoded hex), components (use design system), spacing (consistent grid), and dark mode (CSS variables).
 3. **Wire the frontend compliance hook.** Add a PostToolUse hook on `Write|Edit` matching your frontend paths to remind about design-review.
 4. **Create the `wireframe` skill.** Build a template that loads your component library via CDN for rapid prototyping.
@@ -671,35 +670,7 @@ Monitor which CLAUDE.md instructions get ignored and promote them to hooks. Watc
 
 ---
 
-## 14. Case Studies from Production
-
-### Case Study 1: Litmus — Design System as Code
-
-Litmus is a Tauri-based desktop application for citation verification, built with React and Ant Design 5. Its Claude Code configuration centers on maintaining visual consistency across a complex UI with multiple themes and interaction patterns.
-
-**Configuration:** 8 skills (`antd-design-system`, `wireframe`, `brand-guidelines`, `canvas-design`, `logo-design`, `theme-factory`, `ant-design docs`, `brand-guidelines`), 1 MCP server (`antd`), no hooks.
-
-**Key innovation:** The `wireframe` skill generates self-contained HTML files with CDN-loaded React and Ant Design 5, supporting dual rendering modes (structural grayscale for layout debate and themed Reagent colors for design review). This allows rapid prototyping without touching the production codebase.
-
-**Design system integration:** The `brand-guidelines` skill (Reagent theme) provides the complete visual identity including the pH-spectrum severity color system. The `antd-design-system` skill layers Ant Design's official patterns on top, with Litmus-specific overrides for colors, fonts, and spacing. The `antd` MCP server provides live component documentation lookup.
-
-**Lesson:** A comprehensive skill-based approach without hooks works well for projects where the primary concern is design consistency and the team is small enough that conversational enforcement is sufficient. As teams scale, the Synapse pattern of adding hooks becomes necessary.
-
-### Case Study 2: Synapse — Full-Stack Enforcement
-
-Synapse is a management plane for Envoy AI Gateway deployments, built with Go (backend), React/TypeScript (frontend), Kubernetes CRDs, and Helm charts. Its Claude Code configuration covers the full stack from infrastructure to UI.
-
-**Configuration:** 6 skills (`brand-guidelines`, `design-review`, `kanban`, `mycelium`, `prd`, `canvas-design`), 2 hooks (UserPromptSubmit for Mycelium MCP awareness, PostToolUse for frontend compliance), 1 MCP server (Mycelium), comprehensive CLAUDE.md with module routing.
-
-**Key innovation:** The PostToolUse hook on `Write|Edit` detects frontend component/page modifications and automatically injects a design-review reminder. The `design-review` skill then provides an explicit compliance checklist covering centralized color files, approved component patterns, spacing conventions, and Storybook story requirements. This creates a closed enforcement loop.
-
-**Process integration:** The `kanban` skill manages GitHub Projects with structured issue templates requiring Summary, Context (with real file paths), Acceptance Criteria (testable), Technical Approach, and Dependencies. The PRD skill creates scaled product requirements documents with a four-phase workflow (silent exploration, discovery questions, targeted deep-dive, writing with self-review).
-
-**Lesson:** Full-stack projects benefit from the hook-skill combination pattern where hooks provide lightweight enforcement and skills provide deep knowledge. The CLAUDE.md module routing map is essential for directing Claude to the right domain-specific context in complex architectures.
-
----
-
-## 15. Anti-Patterns and Failure Modes
+## 14. Anti-Patterns and Failure Modes
 
 Based on the research and production experience, these are the most common failure modes to avoid when configuring Claude Code for agentic coding workflows.
 
@@ -722,7 +693,7 @@ Conversely, teams that never graduate from conversational enforcement miss the r
 
 ---
 
-## 16. Sources and References
+## 15. Sources and References
 
 ### Official Anthropic Documentation
 
