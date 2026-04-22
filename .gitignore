@@ -1,0 +1,33 @@
+# Local development
+.claude/settings.local.json
+.env
+.env.local
+.DS_Store
+
+# Build artifacts
+dist/
+build/
+*.o
+*.a
+*.so
+
+# Dependencies
+node_modules/
+vendor/
+go.sum
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
